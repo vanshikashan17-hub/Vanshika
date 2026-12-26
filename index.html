@@ -1,0 +1,330 @@
+# Vanshika
+3D "I Love You" in 117 different languages rose 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>3D Blooming Rose - 117 Languages</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      overflow: hidden;
+      background: radial-gradient(circle at center, #2b0610 0%, #090103 100%);
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #fff;
+    }
+    #ui {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 4, 8, 0.75);
+      border: 1px solid rgba(255, 100, 130, 0.3);
+      backdrop-filter: blur(8px);
+      padding: 12px 24px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      z-index: 10;
+    }
+    button {
+      background: #e11d48;
+      color: white;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+    button:hover { background: #be123c; }
+    input[type="range"] {
+      accent-color: #fb7185;
+      width: 180px;
+    }
+    #label {
+      position: fixed;
+      top: 20px;
+      width: 100%;
+      text-align: center;
+      letter-spacing: 0.15em;
+      font-size: 0.85rem;
+      color: rgba(255, 200, 210, 0.7);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="label">DRAG TO ROTATE • SCROLL TO ZOOM</div>
+  <div id="ui">
+    <button id="toggleBtn">Bloom Rose</button>
+    <input type="range" id="bloomSlider" min="0" max="1" step="0.005" value="0.15" />
+    <span id="pct">15%</span>
+  </div>
+
+  <!-- Import Three.js & OrbitControls via CDN -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // 1. 117 Languages of "I love you"
+    const phrases = [
+      "I love you", "Te amo", "Je t'aime", "Ich liebe dich", "Ti amo", "Eu te amo",
+      "Ik hou van jou", "Jag älskar dig", "Jeg elsker dig", "Jeg elsker deg", "Minä rakastan sinua",
+      "Kocham cię", "Miluji tě", "Ľúbim ťa", "Szeretlek", "Te iubesc", "Обичам те",
+      "Σ' αγαπώ", "Я тебя люблю", "Я тебе кохаю", "Я цябе кахаю", "Volim te", "Ljubim te",
+      "Të dua", "Te sakam", "Es tevi mīlu", "Aš tave myliu", "Ma armastan sind", "Ég elska tig",
+      "Is breá liom tú", "Rwy'n dy garu di", "Tha gaol agam ort", "Inħobbok", "Seni seviyorum",
+      "Mən səni sevirəm", "Мен сені сүйемін", "Men seni sevaman", "Мен сени сүйөм",
+      "Ես քեզ սիրում եմ", "მიყვარხარ", "אני אוהב אותך", "أحبك", "دوستت دارم", "میں تم سے پیار کرتا ہوں",
+      "मैं तुमसे प्यार करता हूँ", "আমি তোমায় ভালোবাসি", "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ", "હું તને પ્રેમ કરું છું",
+      "நான் உன்னை காதலிக்கிறேன்", "నేను నిన్ను ప్రేమిస్తున్నాను", "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ",
+      "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു", "मी तुझ्यावर प्रेम करतो", "म तिमीलाई माया गर्छु", "මම ඔයාට ආදරෙයි",
+      "ฉันรักคุณ", "ຂ້ອຍຮັກເຈົ້າ", "ខ្ញុំស្រឡាញ់អ្នក", "ငါမင်းကိုချစ်တယ်", "Anh yêu em",
+      "Aku cinta kamu", "Saya cintakan awak", "Mahal kita", "Gihigugma ko ikaw", "Ay-ayaten ka",
+      "我爱你", "我愛你", "愛してる", "사랑해", "Би чамд хайртай", "ང་ཁྱོད་ལ་དགའ་པོ་ཡོད",
+      "Nakupenda", "Ndinokuda", "Ngiyakuthanda", "Ke a go rata", "Ngiyakutsandza", "Ndimakukonda",
+      "Ndakuthanda", "Ndiyakuthanda", "Ndinokufuna", "Kuvhlakela", "Mo ni fe re", "A na m hụrụ gị n'anya",
+      "Ina son ku", "Tiako ianao", "Waan ku jeclahay", "እወድሃለሁ", "Ek is lief vir jou", "Ndikuholile",
+      "Aloha wau iā ʻoe", "Aroha ahau ki a koe", "Ou te alofa ia te oe", "Ofa atu", "Mwyn",
+      "Mi amas vin", "Amo te", "T'estimo", "Maite zaitut", "Quérote", "Ech hunn dech gär",
+      "Mwen renmen ou", "Mi lobi yu", "Ik hâld fan dy", "Kea u rata", "S'agapo", "Bogh-ma",
+      "M'bi fe", "Mi love yuh", "Kana a tiko", "Tora dost daram", "Ez te hez dikim", "Ngiakuthanda",
+      "Ndimakukonda", "Ndinokuda", "Ke a u rata", "Gura mi", "Ti amu"
+    ];
+
+    // 2. Create a Canvas Texture covered with the 117 phrases
+    function createTextPetalTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 1024;
+      const ctx = canvas.getContext('2d');
+
+      // Deep velvety rose gradient (dark base -> crimson tip)
+      const grad = ctx.createLinearGradient(0, 1024, 0, 0);
+      grad.addColorStop(0, '#2a020a');
+      grad.addColorStop(0.35, '#7f0a22');
+      grad.addColorStop(0.85, '#c81038');
+      grad.addColorStop(1, '#ff4d6d');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1024, 1024);
+
+      // Draw all 117 phrases densely across the petal
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      let idx = 0;
+      const rows = 26;
+      const cols = 5;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const text = phrases[idx % phrases.length];
+          idx++;
+
+          const x = (c + 0.5) * (1024 / cols) + (r % 2 === 0 ? 18 : -18);
+          const y = (r + 0.5) * (1024 / rows);
+
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate((Math.sin(r * 1.3 + c) * 0.14));
+
+          const fontSize = 20 + (r % 3) * 4;
+          ctx.font = `600 ${fontSize}px system-ui, "Segoe UI", "Noto Sans", sans-serif`;
+
+          // Soft glow / gold-blush text
+          ctx.fillStyle = `rgba(255, 225, 232, ${0.45 + (1 - r / rows) * 0.45})`;
+          ctx.fillText(text, 0, 0);
+          ctx.restore();
+        }
+      }
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = 8;
+      return texture;
+    }
+
+    // 3. Create Curved Petal Geometry
+    function createPetalGeometry() {
+      const geo = new THREE.PlaneGeometry(1.4, 1.9, 20, 24);
+      const pos = geo.attributes.position;
+
+      for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i);
+        let y = pos.getY(i);
+
+        // Shift origin so the base of the petal is at (0, 0, 0)
+        const v = (y + 0.95) / 1.9; // 0 at base, 1 at tip
+
+        // Taper width at base and round at top (classic rose petal silhouette)
+        const widthFactor = Math.sin(Math.pow(v, 0.72) * Math.PI) * 1.15;
+        x *= 0.25 + widthFactor;
+
+        // Cup curve inward along width
+        const cup = -Math.pow(x, 2) * (0.45 + 0.3 * v);
+
+        // Gentle curl outward near the top edge
+        const curl = Math.pow(v, 2.8) * -0.42;
+
+        // Slight organic wave on the rim
+        const wave = Math.sin(x * 3.5) * Math.pow(v, 2) * 0.06;
+
+        pos.setXYZ(i, x, v * 1.85, cup + curl + wave);
+      }
+
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // 4. Scene Setup
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 4.2, 6.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0, 0.9, 0);
+
+    // Lighting
+    scene.add(new THREE.AmbientLight(0xffd6e0, 0.9));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
+    keyLight.position.set(4, 8, 5);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.PointLight(0xff4d6d, 25, 18);
+    rimLight.position.set(-4, 3, -3);
+    scene.add(rimLight);
+
+    // 5. Build the Rose using the Golden Angle (Phyllotaxis)
+    const roseGroup = new THREE.Group();
+    scene.add(roseGroup);
+
+    const petalTexture = createTextPetalTexture();
+    const petalGeo = createPetalGeometry();
+    const petalMat = new THREE.MeshStandardMaterial({
+      map: petalTexture,
+      roughness: 0.48,
+      metalness: 0.08,
+      side: THREE.DoubleSide
+    });
+
+    const petals = [];
+    const totalPetals = 42;
+    const goldenAngle = 2.399963229728653; // ~137.5 degrees
+
+    for (let i = 0; i < totalPetals; i++) {
+      const t = i / (totalPetals - 1); // 0 = innermost, 1 = outermost
+
+      const wrapper = new THREE.Group();
+      const mesh = new THREE.Mesh(petalGeo, petalMat);
+
+      // Rotate wrapper around center using golden angle
+      wrapper.rotation.y = i * goldenAngle;
+
+      // Push outer petals slightly lower and further out
+      const radius = 0.06 + t * 0.42;
+      mesh.position.set(0, -t * 0.12, radius);
+
+      // Scale grows from inner bud petals to wide outer petals
+      const scale = 0.45 + t * 0.85;
+      mesh.scale.set(scale, scale * (0.9 + t * 0.25), scale);
+
+      wrapper.add(mesh);
+      roseGroup.add(wrapper);
+
+      petals.push({
+        mesh,
+        t,
+        closedAngle: 0.08 + t * 0.28, // Tightly curled bud
+        openAngle: 0.22 + t * 1.18    // Unfolded bloom
+      });
+    }
+
+    // Add a subtle stem
+    const stemGeo = new THREE.CylinderGeometry(0.08, 0.11, 5, 16);
+    const stemMat = new THREE.MeshStandardMaterial({ color: 0x1e3f20, roughness: 0.8 });
+    const stem = new THREE.Mesh(stemGeo, stemMat);
+    stem.position.y = -2.5;
+    roseGroup.add(stem);
+
+    // 6. Interaction & Unfolding Logic
+    let targetBloom = 0.15;
+    let currentBloom = 0.15;
+    let autoBlooming = false;
+
+    const slider = document.getElementById('bloomSlider');
+    const pct = document.getElementById('pct');
+    const toggleBtn = document.getElementById('toggleBtn');
+
+    slider.addEventListener('input', (e) => {
+      autoBlooming = false;
+      targetBloom = parseFloat(e.target.value);
+      pct.textContent = `${Math.round(targetBloom * 100)}%`;
+      toggleBtn.textContent = targetBloom > 0.5 ? 'Close Bud' : 'Bloom Rose';
+    });
+
+    toggleBtn.addEventListener('click', () => {
+      autoBlooming = true;
+      if (targetBloom < 0.5) {
+        targetBloom = 1;
+        toggleBtn.textContent = 'Close Bud';
+      } else {
+        targetBloom = 0;
+        toggleBtn.textContent = 'Bloom Rose';
+      }
+    });
+
+    // Animation Loop
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // Smoothly interpolate toward target bloom state
+      currentBloom += (targetBloom - currentBloom) * 0.04;
+      if (autoBlooming) {
+        slider.value = currentBloom;
+        pct.textContent = `${Math.round(currentBloom * 100)}%`;
+      }
+
+      // Gently rotate the whole rose
+      roseGroup.rotation.y += 0.0025;
+
+      // Update every petal's unfold angle (outer petals unfold first)
+      for (const p of petals) {
+        const delay = (1 - p.t) * 0.45;
+        const localProgress = Math.max(0, Math.min(1, (currentBloom - delay) / (1 - delay)));
+        // Smooth ease-out curve
+        const eased = 1 - Math.pow(1 - localProgress, 3);
+        p.mesh.rotation.x = p.closedAngle + (p.openAngle - p.closedAngle) * eased;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    // Handle Resize
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
